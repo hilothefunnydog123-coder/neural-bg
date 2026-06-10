@@ -1,0 +1,50 @@
+{
+  "name": "neural-bg",
+  "version": "0.1.0",
+  "description": "Zero-dependency animated neural-network backgrounds for the AI era — a 60fps, synapse-firing canvas in 3 lines. Vanilla JS + React.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "require": "./dist/react.cjs"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "canvas",
+    "animation",
+    "background",
+    "neural-network",
+    "neural",
+    "react",
+    "ai",
+    "hero",
+    "particles",
+    "generative"
+  ],
+  "license": "MIT",
+  "author": "Neil Gilani",
+  "repository": { "type": "git", "url": "https://github.com/hilothefunnydog123-coder/neural-bg" },
+  "peerDependencies": { "react": ">=17" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "react": "^18.3.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0"
+  }
+}

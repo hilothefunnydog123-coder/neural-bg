@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>neural-bg — demo</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { margin: 0; box-sizing: border-box; }
+      body { height: 100vh; background: #040a12; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+      #bg { position: fixed; inset: 0; width: 100%; height: 100%; }
+      .overlay {
+        position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column;
+        justify-content: center; padding: 0 8vw; pointer-events: none;
+      }
+      h1 { color: #eaf4fa; font-size: clamp(40px, 9vw, 110px); font-weight: 900; letter-spacing: -3px; line-height: 0.95; }
+      h1 span { background: linear-gradient(110deg, #00d4aa, #1e90ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      p { color: #7d97ab; margin-top: 18px; font-size: clamp(14px, 2vw, 20px); max-width: 540px; }
+      code { color: #00d4aa; background: rgba(0,212,170,.1); padding: 2px 8px; border-radius: 6px; }
+      .panel { position: fixed; bottom: 20px; right: 20px; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; max-width: 320px; justify-content: flex-end; }
+      button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.15); color: #cdd6f4; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+      button:hover { border-color: #00d4aa; }
+    </style>
+  </head>
+  <body>
+    <canvas id="bg"></canvas>
+    <div class="overlay">
+      <h1>Looks<br /><span>intelligent.</span></h1>
+      <p><code>neural-bg</code> — zero-dependency animated neural backgrounds. This page is one canvas and ~3KB of JS.</p>
+    </div>
+    <div class="panel">
+      <button data-c="#00d4aa">teal</button>
+      <button data-c="#1e90ff">blue</button>
+      <button data-c="#a855f7">purple</button>
+      <button data-c="#ff2d78">pink</button>
+      <button id="dense">+density</button>
+    </div>
+
+    <script>
+      // Self-contained copy of the core (so this demo runs with zero build).
+      function createNeuralBackground(canvas, options = {}) {
+        const o = Object.assign(
+          { color: '#00d4aa', lineColor: '#78b4ff', signalColor: '#00ffc8', nodeColor: '#bfe6ff',
+            density: 1, speed: 0.15, connectionDistance: 120, glow: true, centerBias: 0.6 }, options)
+        const ctx = canvas.getContext('2d')
+        const hex = (h) => { const m = h.replace('#',''); const v = m.length===3 ? m.split('').map(c=>c+c).join('') : m; const n = parseInt(v,16); return [(n>>16)&255,(n>>8)&255,n&255] }
+        let [gr,gg,gb] = hex(o.color)
+        let w=0,h=0,raf=0,nodes=[],signals=[]
+        function build(){ const count=Math.round(Math.min(160,Math.max(40,(w*h)/14000))*o.density); const cx=w/2,cy=h*0.45; nodes=[]; for(let i=0;i<count;i++){ const a=Math.random()*Math.PI*2, r=Math.pow(Math.random(),1-o.centerBias*0.6)*Math.min(w,h)*0.5; nodes.push({x:cx+Math.cos(a)*r*1.4+(Math.random()-.5)*w*.1,y:cy+Math.sin(a)*r+(Math.random()-.5)*h*.1,vx:(Math.random()-.5)*o.speed,vy:(Math.random()-.5)*o.speed,rr:Math.random()*1.6+.6,ph:Math.random()*Math.PI*2}) } signals=[] }
+        function resize(){ const dpr=Math.min(devicePixelRatio||1,2); const rc=canvas.getBoundingClientRect(); w=rc.width;h=rc.height; canvas.width=w*dpr|0; canvas.height=h*dpr|0; ctx.setTransform(dpr,0,0,dpr,0,0); build() }
+        function frame(){ ctx.clearRect(0,0,w,h); const cx=w/2,cy=h*0.45; const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.55); g.addColorStop(0,`rgba(${gr},${gg},${gb},.10)`); g.addColorStop(1,`rgba(${gr},${gg},${gb},0)`); ctx.fillStyle=g; ctx.fillRect(0,0,w,h)
+          for(const n of nodes){ n.x+=n.vx;n.y+=n.vy;n.ph+=.02; if(n.x<0||n.x>w)n.vx*=-1; if(n.y<0||n.y>h)n.vy*=-1 }
+          ctx.strokeStyle=o.lineColor; ctx.lineWidth=.6
+          for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){ const a=nodes[i],b=nodes[j],d=Math.hypot(a.x-b.x,a.y-b.y); if(d<o.connectionDistance){ ctx.globalAlpha=(1-d/o.connectionDistance)*.22; ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke() } }
+          ctx.globalAlpha=1; ctx.fillStyle=o.nodeColor
+          for(const n of nodes){ const p=(Math.sin(n.ph)+1)/2; ctx.globalAlpha=.5+p*.4; ctx.beginPath();ctx.arc(n.x,n.y,n.rr+p*.6,0,7); ctx.fill() }
+          ctx.globalAlpha=1
+          if(signals.length<22&&Math.random()<.35&&nodes.length){ const a=Math.random()*nodes.length|0,near=[]; for(let j=0;j<nodes.length;j++){ if(j===a)continue; if(Math.hypot(nodes[a].x-nodes[j].x,nodes[a].y-nodes[j].y)<o.connectionDistance)near.push(j) } if(near.length)signals.push({a,b:near[Math.random()*near.length|0],t:0,sp:.015+Math.random()*.02}) }
+          signals=signals.filter(s=>s.t<1); ctx.fillStyle=o.signalColor
+          for(const s of signals){ s.t+=s.sp; const a=nodes[s.a],b=nodes[s.b]; if(!a||!b){s.t=1;continue} const x=a.x+(b.x-a.x)*s.t,y=a.y+(b.y-a.y)*s.t; if(o.glow){ctx.shadowColor=o.signalColor;ctx.shadowBlur=8} ctx.globalAlpha=1-s.t; ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill();ctx.shadowBlur=0 }
+          ctx.globalAlpha=1; raf=requestAnimationFrame(frame) }
+        const ro=new ResizeObserver(resize); ro.observe(canvas); resize(); raf=requestAnimationFrame(frame)
+        return { destroy(){ cancelAnimationFrame(raf); ro.disconnect() } }
+      }
+
+      let opts = { color: '#00d4aa' }
+      let bg = createNeuralBackground(document.getElementById('bg'), opts)
+      function reinit(){ bg.destroy(); bg = createNeuralBackground(document.getElementById('bg'), opts) }
+      document.querySelectorAll('[data-c]').forEach((b) =>
+        b.addEventListener('click', () => { opts = { ...opts, color: b.dataset.c, signalColor: b.dataset.c }; reinit() }))
+      document.getElementById('dense').addEventListener('click', () => { opts = { ...opts, density: (opts.density || 1) + 0.5 }; reinit() })
+    </script>
+  </body>
+</html>
